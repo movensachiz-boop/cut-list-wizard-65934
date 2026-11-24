@@ -8,6 +8,8 @@ import { Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { SmartSelect } from "@/components/SmartSelect";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useCompany } from '@/components/CompanyWorkspace';
+import { ALUMEN_MATERIALS, ALUMEN_EDGINGS } from '@/lib/companyCatalog';
 
 const EDGING_TYPE_OPTIONS = ["None", "1 Long", "2 Long", "1 Short", "2 Short", "All Round", "1 Long 1 Short", "2 Long 1 Short", "1 Long 2 Short"];
 const EDGING_MATERIAL_OPTIONS = ["White matt edging", "Colour Edging", "Storm grey matt edging", "Storm grey gloss edging", "White gloss edging", "Grigio Matt Edging", "American W Matt", "Black Gloss Edging", "Black matt edging", "Black matt 2mm", "0.4mm Lucaurban edging", "0.4mm Loose edging", "32mm Edging", "0.4mm Black matt edging", "White Edging", "Grain Colored Edging", "32mm Own Edging Charge", "Black Edging", "Gloss White Edging", "Grain colored - 32mm", "American Walnut Gloss", "Brookhill edging", "Folkstone Grey Matt Edging", "Gloss Edging", "Grigio Edging", "Leatherwood Edging", "Loose edging", "0.4 White edging", "0.4 Loose edging", "Folkstone Grey Gloss", "0.4mm color edging", "Congo 0.4 Edging", "Black Cherry Edging", "Caraz Edging", "Loose - Folkstone grey matt", "0.4 own edging", "Dunblane Grey Edging", "Natural Oak Edging", "2mm white edging", "2mm black edging", "0.4 Lucaurban edging", "American  Walnut edging", "Own Edging charge", "0.4 Lucapolenta edging", "0.4mm black edging", "Harvard cherry edging", "0.4mm s/grey edging", "African Wenge Edging", "Cappuccino edging", "Coimbra loose edging", "White Loose edging", "32mm Storm Grey Matt", "Coimbra Edging", "Folkstone gloss edging [Lawlinon]", "Camden Edging", "Cascade Edging", "Grooving per metre", "0.4mm red edging", "Iceberg gloss Edging [Promotion]", "Sahara Edging", "Royal Mahogany Edging", "Cappuccino gloss edging", "32mm White Edging", "Petrol Blue Edging", "Gloss Edging (promo)", "Dunblane grey matt edging", "Dunblane grey gloss edging", "PVC Edge"];
@@ -38,6 +40,9 @@ interface GroupedItems {
 }
 
 export function MassCorrection({ items, onUpdateItems }: MassCorrectionProps) {
+  const company = useCompany();
+  const materialOptions = company === 'alumen' ? ALUMEN_MATERIALS : MATERIAL_OPTIONS;
+  const edgingOptions = company === 'alumen' ? ALUMEN_EDGINGS : EDGING_MATERIAL_OPTIONS;
   const [open, setOpen] = useState(false);
   const [selectedMaterial, setSelectedMaterial] = useState<string>("");
   const [edgingType, setEdgingType] = useState<string>("");
@@ -226,7 +231,8 @@ export function MassCorrection({ items, onUpdateItems }: MassCorrectionProps) {
                 value={replaceMaterial}
                 onValueChange={setReplaceMaterial}
                 placeholder="Leave unchanged..."
-                options={MATERIAL_OPTIONS}
+                options={materialOptions}
+                catalogOnly={company === 'alumen'}
                 category="material"
               />
             </div>
@@ -248,7 +254,8 @@ export function MassCorrection({ items, onUpdateItems }: MassCorrectionProps) {
                 value={edgingMaterial}
                 onValueChange={setEdgingMaterial}
                 placeholder="Leave unchanged..."
-                options={EDGING_MATERIAL_OPTIONS}
+                options={edgingOptions}
+                catalogOnly={company === 'alumen'}
                 category="edging_material"
               />
             </div>

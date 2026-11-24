@@ -21,6 +21,9 @@ import { HardwareSelector } from "@/components/HardwareSelector";
 import { Announcements } from "@/components/Announcements";
 import { Calculator } from "@/components/Calculator";
 import { CompanySettings } from "@/components/CompanySettings";
+import { useCompany } from '@/components/CompanyWorkspace';
+import { ALUMEN_MATERIALS, ALUMEN_EDGINGS, companyStorageKey, exactCatalogName, alumenEdgingForMaterial } from '@/lib/companyCatalog';
+import { buildCuttingListCSV } from '@/lib/cuttingListCsv';
 
 // Temporary switch for the image scanning feature. Set to true to turn scanning back on.
 const SCANNING_ENABLED = true;
@@ -47,12 +50,21 @@ interface CuttingItem {
   confidence?: "high" | "medium" | "low";
 }
 const Index = () => {
-  const [items, setItems] = useState<CuttingItem[]>([]);
+  const company = useCompany();
+  const isAlumen = company === 'alumen';
+  const materialOptions = isAlumen ? ALUMEN_MATERIALS : MATERIAL_OPTIONS;
+  const edgingOptions = isAlumen ? ALUMEN_EDGINGS : EDGING_MATERIAL_OPTIONS;
+  const defaultEdging = isAlumen ? 'White 1mm matte' : 'White Edging';
+  const draftKey = companyStorageKey('fastcut_draft', company);
+  const [items, setItems] = useState<CuttingItem[]>(() => {
+    try { return JSON.parse(localStorage.getItem(draftKey) || '[]'); } catch { return []; }
+  });
+  useEffect(() => { localStorage.setItem(draftKey, JSON.stringify(items)); }, [items, draftKey]);
   const [inputValue, setInputValue] = useState("");
   const [bulkInput, setBulkInput] = useState("");
   const [material, setMaterial] = useState("White Melamine");
   const [edging, setEdging] = useState("None");
-  const [edgingMaterial, setEdgingMaterial] = useState("White Edging");
+  const [edgingMaterial, setEdgingMaterial] = useState(defaultEdging);
   const [notes, setNotes] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analysisProgress, setAnalysisProgress] = useState(0);
@@ -60,10 +72,10 @@ const Index = () => {
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [bulkMaterial, setBulkMaterial] = useState("White Melamine");
   const [bulkEdging, setBulkEdging] = useState("None");
-  const [bulkEdgingMaterial, setBulkEdgingMaterial] = useState("White Edging");
+  const [bulkEdgingMaterial, setBulkEdgingMaterial] = useState(defaultEdging);
   const [initialBulkMaterial, setInitialBulkMaterial] = useState("White Melamine");
   const [initialBulkEdging, setInitialBulkEdging] = useState("None");
-  const [initialBulkEdgingMaterial, setInitialBulkEdgingMaterial] = useState("White Edging");
+  const [initialBulkEdgingMaterial, setInitialBulkEdgingMaterial] = useState(defaultEdging);
   const [currentCuttingListId, setCurrentCuttingListId] = useState<string | null>(null);
   const [showHardwareSelector, setShowHardwareSelector] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
@@ -133,7 +145,7 @@ const Index = () => {
           
           // Auto-set edging material to "Colour Edging" for White Melamine and Colorboard TBA
           if (shouldDefaultColourEdging && (!item.edgingMaterial || item.edgingMaterial.trim() === '')) {
-            updatedItem.edgingMaterial = "Colour Edging";
+            updatedItem.edgingMaterial = isAlumen ? alumenEdgingForMaterial(material) : "Colour Edging";
             hasChanges = true;
           }
           
@@ -243,7 +255,7 @@ const Index = () => {
         length: parseInt(match[1]),
         width: parseInt(match[2]),
         quantity: parseInt(match[3]),
-        edgingMaterial: has32mm ? "32mm Edging" : undefined,
+        edgingMaterial: has32mm ? (isAlumen ? alumenEdgingForMaterial(material, true) : "32mm Edging") : undefined,
         notes: notesText || undefined
       };
     }
@@ -354,41 +366,12 @@ const Index = () => {
   };
 
   const exportToCSV = () => {
-    // MaxCut CSV format
-    let csv = 'Sep=,\n';
-    csv += '"Type","Name","Length","Width","Quantity","Notes","Can Rotate (0 = No / 1 = Yes / 2 = Same As Material)","Material","Edging Length 1","Edging Length 2","Edging Width 1","Edging Width 2","Include Edging Thickness","Note 1","Note 2","Note 3","Note 4","Group","Report Tags","Import ID","Parent ID","Library Item Name","Holes Length 1","Holes Length 2","Holes Width 1","Holes Width 2","Grooving Length 1","Grooving Length 2","Grooving Width 1","Grooving Width 2","Material Tag","Edging Length 1 Tag","Edging Length 2 Tag","Edging Width 1 Tag","Edging Width 2 Tag","Apply Machining Charge","Long Expansion","Short Expansion"\n';
-    items.forEach((item, index) => {
-      // Map edging to CSV columns based on selection
-      // Columns: Edging Length 1, Edging Length 2, Edging Width 1, Edging Width 2
-      let edgingL1 = "",
-        edgingL2 = "",
-        edgingW1 = "",
-        edgingW2 = "";
-      const edgingType = item.edgingMaterial;
-      switch (item.edging) {
-        case "1 Long":
-          edgingL1 = edgingType; // First column only
-          break;
-        case "2 Long":
-          edgingL1 = edgingType; // First and second columns
-          edgingL2 = edgingType;
-          break;
-        case "1 Short":
-          edgingW1 = edgingType; // Third column only
-          break;
-        case "2 Short":
-          edgingW1 = edgingType; // Third and fourth columns
-          edgingW2 = edgingType;
-          break;
-        case "All Round":
-          edgingL1 = edgingType; // All four columns
-          edgingL2 = edgingType;
-          edgingW1 = edgingType;
-          edgingW2 = edgingType;
-          break;
-      }
-      csv += `"Input Panel","","${item.length} mm","${item.width} mm","${item.quantity}","${item.notes || ""}","IfNoGrain","${item.material}","${edgingL1}","${edgingL2}","${edgingW1}","${edgingW2}","False","","","","","","","${index + 1}","${index + 1}","","","","","","","","","","","","","","","","0","0"\n`;
-    });
+    let csv: string;
+    try { csv = buildCuttingListCSV(items, company); }
+    catch (error) {
+      toast({ title: 'Check catalog names', description: error instanceof Error ? error.message : 'Choose matching catalog names.', variant: 'destructive' });
+      return;
+    }
     const blob = new Blob([csv], {
       type: 'text/csv;charset=utf-8;'
     });
@@ -400,6 +383,7 @@ const Index = () => {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     toast({
       title: "Export successful",
       description: `${items.length} items exported to GROX CUT CSV format`
@@ -462,6 +446,11 @@ const Index = () => {
   };
 
   const handleMaterialChange = (value: string) => {
+    if (isAlumen) {
+      setMaterial(value);
+      setEdgingMaterial(alumenEdgingForMaterial(value));
+      return;
+    }
     console.log('Material changed to:', value);
     
     // Automatically set "High Gloss melamine" when "gloss" is mentioned
@@ -486,6 +475,11 @@ const Index = () => {
   };
 
   const handleBulkMaterialChange = (value: string) => {
+    if (isAlumen) {
+      setBulkMaterial(value);
+      setBulkEdgingMaterial(alumenEdgingForMaterial(value));
+      return;
+    }
     // Automatically set "High Gloss melamine" when "gloss" is mentioned
     if (value.toLowerCase().includes('gloss')) {
       setBulkMaterial("High Gloss melamine");
@@ -577,7 +571,8 @@ const Index = () => {
         error
       } = await supabase.functions.invoke('analyze-image', {
         body: {
-          imageData
+          imageData,
+          materialCatalog: isAlumen ? ALUMEN_MATERIALS : undefined
         }
       });
       setAnalysisProgress(80);
@@ -606,7 +601,9 @@ const Index = () => {
 
           // Handle cutting dimensions
           const parsed = parseShorthand(dim.value);
-          const itemMaterial = dim.material || material;
+          const itemMaterial = dim.material
+            ? (isAlumen ? exactCatalogName(dim.material, ALUMEN_MATERIALS) || dim.material : dim.material)
+            : material;
           let itemEdging = dim.edging || edging;
           
           // Automatically set "All Round" when material contains "door"
@@ -615,14 +612,14 @@ const Index = () => {
           }
           
           // Automatically set "Colour Edging" when material contains "Color Board"
-          let itemEdgingMaterial = edgingMaterial;
-          if (itemMaterial.toLowerCase().includes('color board') || itemMaterial.toLowerCase().includes('colour board')) {
+          let itemEdgingMaterial = isAlumen ? alumenEdgingForMaterial(itemMaterial) : edgingMaterial;
+          if (!isAlumen && (itemMaterial.toLowerCase().includes('color board') || itemMaterial.toLowerCase().includes('colour board'))) {
             itemEdgingMaterial = "Colour Edging";
           }
           
           // Use parsed edging material if 32mm was detected
           if (parsed?.edgingMaterial) {
-            itemEdgingMaterial = parsed.edgingMaterial;
+            itemEdgingMaterial = isAlumen ? alumenEdgingForMaterial(itemMaterial, true) : parsed.edgingMaterial;
           }
           
           // Build notes: start with parsed notes if available, then append image info
@@ -632,9 +629,9 @@ const Index = () => {
           
           return {
             id: `${Date.now()}-${Math.random()}`,
-            length: parsed!.length,
-            width: parsed!.width,
-            quantity: parsed!.quantity,
+            length: parsed?.length || 0,
+            width: parsed?.width || 0,
+            quantity: parsed?.quantity || 0,
             material: itemMaterial,
             edging: itemEdging,
             edgingMaterial: itemEdgingMaterial,
@@ -643,7 +640,7 @@ const Index = () => {
           };
         });
         setAnalysisProgress(100);
-        setItems([...items, ...newItems]);
+        setItems([...items, ...newItems.filter(item => item.length > 0 && item.width > 0 && item.quantity > 0)]);
         setLastBatchSize(newItems.length);
         const uncertainCount = newItems.filter(item => item.confidence === "low" || item.confidence === "medium").length;
         
@@ -754,7 +751,7 @@ const Index = () => {
     setBulkInput("");
     setMaterial("White Melamine");
     setEdging("None");
-    setEdgingMaterial("White Edging");
+    setEdgingMaterial(defaultEdging);
     setNotes("");
     setLastBatchSize(0);
     toast({
@@ -959,7 +956,7 @@ const Index = () => {
               <label className="text-sm font-medium text-foreground mb-2 block">
                 Material
               </label>
-              <SmartSelect value={material} onValueChange={handleMaterialChange} options={MATERIAL_OPTIONS} category="material" placeholder="Search materials..." />
+              <SmartSelect value={material} onValueChange={handleMaterialChange} options={materialOptions} catalogOnly={isAlumen} category="material" placeholder="Search materials..." />
             </div>
 
             {!HARDWARE_ITEMS.has(material) ? <>
@@ -974,7 +971,7 @@ const Index = () => {
                   <label className="text-sm font-medium text-foreground mb-2 block">
                     Edging Material
                   </label>
-                  <SmartSelect value={edgingMaterial} onValueChange={setEdgingMaterial} options={EDGING_MATERIAL_OPTIONS} category="edging_material" placeholder="Search edging materials..." />
+                  <SmartSelect value={edgingMaterial} onValueChange={setEdgingMaterial} options={edgingOptions} catalogOnly={isAlumen} category="edging_material" placeholder="Search edging materials..." />
                 </div>
               </> : <div className="md:col-span-2 flex items-center justify-center glass-effect p-4 rounded-lg">
                 <p className="text-sm text-muted-foreground italic flex items-center gap-2">
@@ -1055,30 +1052,8 @@ const Index = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
-                        <SelectItem value="White Melamine">White Melamine</SelectItem>
-                        <SelectItem value="Azzano High Gloss">Azzano High Gloss</SelectItem>
-                        <SelectItem value="Grain colored board">Grain colored board</SelectItem>
-                        <SelectItem value="Storm grey matt">Storm grey matt</SelectItem>
-                        <SelectItem value="Grigio Matt">Grigio Matt</SelectItem>
-                        <SelectItem value="Storm grey gloss">Storm grey gloss</SelectItem>
-                        <SelectItem value="Masonite 2.4">Masonite 2.4</SelectItem>
-                        <SelectItem value="Postform">Postform</SelectItem>
-                        <SelectItem value="PVC Board 2.4">PVC Board 2.4</SelectItem>
-                        <SelectItem value="Black Board Matt">Black Board Matt</SelectItem>
-                        <SelectItem value="Gloss white board">Gloss white board</SelectItem>
-                        <SelectItem value="Brookhill Matt">Brookhill Matt</SelectItem>
-                        <SelectItem value="Folkstone Grey Gloss">Folkstone Grey Gloss</SelectItem>
-                        <SelectItem value="High Gloss">High Gloss</SelectItem>
-                        <SelectItem value="Superwood">Superwood</SelectItem>
-                        <SelectItem value="MDF Boards">MDF Boards</SelectItem>
-                        <SelectItem value="Black Matt">Black Matt</SelectItem>
-                        <SelectItem value="Harvard Cherry Board">Harvard Cherry Board</SelectItem>
-                        <SelectItem value="Folkstone Grey Matt Board">Folkstone Grey Matt Board</SelectItem>
-                        <SelectItem value="Dunblane Grey Matt Board">Dunblane Grey Matt Board</SelectItem>
-                        <SelectItem value="Color Board [TBA]">Color Board [TBA]</SelectItem>
-                        <SelectItem value="Plywood">Plywood</SelectItem>
-                        <SelectItem value="Royal Mahogany">Royal Mahogany</SelectItem>
-                      </SelectContent>
+{materialOptions.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+</SelectContent>
                     </Select>
                   </div>
 
@@ -1109,75 +1084,8 @@ const Index = () => {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
-                        <SelectItem value="White matt edging">White matt edging</SelectItem>
-                        <SelectItem value="Colour Edging">Colour Edging</SelectItem>
-                        <SelectItem value="Storm grey matt edging">Storm grey matt edging</SelectItem>
-                        <SelectItem value="Storm grey gloss edging">Storm grey gloss edging</SelectItem>
-                        <SelectItem value="White gloss edging">White gloss edging</SelectItem>
-                        <SelectItem value="Grigio Matt Edging">Grigio Matt Edging</SelectItem>
-                        <SelectItem value="American W Matt">American W Matt</SelectItem>
-                        <SelectItem value="Black Gloss Edging">Black Gloss Edging</SelectItem>
-                        <SelectItem value="Black matt edging">Black matt edging</SelectItem>
-                        <SelectItem value="Black matt 2mm">Black matt 2mm</SelectItem>
-                        <SelectItem value="0.4mm Lucaurban edging">0.4mm Lucaurban edging</SelectItem>
-                        <SelectItem value="0.4mm Loose edging">0.4mm Loose edging</SelectItem>
-                        <SelectItem value="32mm Edging">32mm Edging</SelectItem>
-                        <SelectItem value="0.4mm Black matt edging">0.4mm Black matt edging</SelectItem>
-                        <SelectItem value="White Edging">White Edging</SelectItem>
-                        <SelectItem value="Grain Colored Edging">Grain Colored Edging</SelectItem>
-                        <SelectItem value="32mm Own Edging Charge">32mm Own Edging Charge</SelectItem>
-                        <SelectItem value="Black Edging">Black Edging</SelectItem>
-                        <SelectItem value="Gloss White Edging">Gloss White Edging</SelectItem>
-                        <SelectItem value="Grain colored - 32mm">Grain colored - 32mm</SelectItem>
-                        <SelectItem value="American Walnut Gloss">American Walnut Gloss</SelectItem>
-                        <SelectItem value="Brookhill edging">Brookhill edging</SelectItem>
-                        <SelectItem value="Folkstone Grey Matt Edging">Folkstone Grey Matt Edging</SelectItem>
-                        <SelectItem value="Gloss Edging">Gloss Edging</SelectItem>
-                        <SelectItem value="Grigio Edging">Grigio Edging</SelectItem>
-                        <SelectItem value="Leatherwood Edging">Leatherwood Edging</SelectItem>
-                        <SelectItem value="Loose edging">Loose edging</SelectItem>
-                        <SelectItem value="0.4 White edging">0.4 White edging</SelectItem>
-                        <SelectItem value="0.4 Loose edging">0.4 Loose edging</SelectItem>
-                        <SelectItem value="Folkstone Grey Gloss">Folkstone Grey Gloss</SelectItem>
-                        <SelectItem value="0.4mm color edging">0.4mm color edging</SelectItem>
-                        <SelectItem value="Congo 0.4 Edging">Congo 0.4 Edging</SelectItem>
-                        <SelectItem value="Black Cherry Edging">Black Cherry Edging</SelectItem>
-                        <SelectItem value="Caraz Edging">Caraz Edging</SelectItem>
-                        <SelectItem value="Loose - Folkstone grey matt">Loose - Folkstone grey matt</SelectItem>
-                        <SelectItem value="0.4 own edging">0.4 own edging</SelectItem>
-                        <SelectItem value="Dunblane Grey Edging">Dunblane Grey Edging</SelectItem>
-                        <SelectItem value="Natural Oak Edging">Natural Oak Edging</SelectItem>
-                        <SelectItem value="2mm white edging">2mm white edging</SelectItem>
-                        <SelectItem value="2mm black edging">2mm black edging</SelectItem>
-                        <SelectItem value="0.4 Lucaurban edging">0.4 Lucaurban edging</SelectItem>
-                        <SelectItem value="American  Walnut edging">American  Walnut edging</SelectItem>
-                        <SelectItem value="Own Edging charge">Own Edging charge</SelectItem>
-                        <SelectItem value="0.4 Lucapolenta edging">0.4 Lucapolenta edging</SelectItem>
-                        <SelectItem value="0.4mm black edging">0.4mm black edging</SelectItem>
-                        <SelectItem value="Harvard cherry edging">Harvard cherry edging</SelectItem>
-                        <SelectItem value="0.4mm s/grey edging">0.4mm s/grey edging</SelectItem>
-                        <SelectItem value="African Wenge Edging">African Wenge Edging</SelectItem>
-                        <SelectItem value="Cappuccino edging">Cappuccino edging</SelectItem>
-                        <SelectItem value="Coimbra loose edging">Coimbra loose edging</SelectItem>
-                        <SelectItem value="White Loose edging">White Loose edging</SelectItem>
-                        <SelectItem value="32mm Storm Grey Matt">32mm Storm Grey Matt</SelectItem>
-                        <SelectItem value="Coimbra Edging">Coimbra Edging</SelectItem>
-                        <SelectItem value="Folkstone gloss edging [Lawlinon]">Folkstone gloss edging [Lawlinon]</SelectItem>
-                        <SelectItem value="Camden Edging">Camden Edging</SelectItem>
-                        <SelectItem value="Cascade Edging">Cascade Edging</SelectItem>
-                        <SelectItem value="Grooving per metre">Grooving per metre</SelectItem>
-                        <SelectItem value="0.4mm red edging">0.4mm red edging</SelectItem>
-                        <SelectItem value="Iceberg gloss Edging [Promotion]">Iceberg gloss Edging [Promotion]</SelectItem>
-                        <SelectItem value="Sahara Edging">Sahara Edging</SelectItem>
-                        <SelectItem value="Royal Mahogany Edging">Royal Mahogany Edging</SelectItem>
-                        <SelectItem value="Cappuccino gloss edging">Cappuccino gloss edging</SelectItem>
-                        <SelectItem value="32mm White Edging">32mm White Edging</SelectItem>
-                        <SelectItem value="Petrol Blue Edging">Petrol Blue Edging</SelectItem>
-                        <SelectItem value="Gloss Edging (promo)">Gloss Edging (promo)</SelectItem>
-                        <SelectItem value="Dunblane grey matt edging">Dunblane grey matt edging</SelectItem>
-                        <SelectItem value="Dunblane grey gloss edging">Dunblane grey gloss edging</SelectItem>
-                        <SelectItem value="PVC Edge">PVC Edge</SelectItem>
-                      </SelectContent>
+{edgingOptions.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+</SelectContent>
                     </Select>
                   </div>
 
@@ -1272,30 +1180,8 @@ const Index = () => {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className="bg-background z-50">
-                            <SelectItem value="White Melamine">White Melamine</SelectItem>
-                            <SelectItem value="Azzano High Gloss">Azzano High Gloss</SelectItem>
-                            <SelectItem value="Grain colored board">Grain colored board</SelectItem>
-                            <SelectItem value="Storm grey matt">Storm grey matt</SelectItem>
-                            <SelectItem value="Grigio Matt">Grigio Matt</SelectItem>
-                            <SelectItem value="Storm grey gloss">Storm grey gloss</SelectItem>
-                            <SelectItem value="Masonite 2.4">Masonite 2.4</SelectItem>
-                            <SelectItem value="Postform">Postform</SelectItem>
-                            <SelectItem value="PVC Board 2.4">PVC Board 2.4</SelectItem>
-                            <SelectItem value="Black Board Matt">Black Board Matt</SelectItem>
-                            <SelectItem value="Gloss white board">Gloss white board</SelectItem>
-                            <SelectItem value="Brookhill Matt">Brookhill Matt</SelectItem>
-                            <SelectItem value="Folkstone Grey Gloss">Folkstone Grey Gloss</SelectItem>
-                            <SelectItem value="High Gloss">High Gloss</SelectItem>
-                            <SelectItem value="Superwood">Superwood</SelectItem>
-                            <SelectItem value="MDF Boards">MDF Boards</SelectItem>
-                            <SelectItem value="Black Matt">Black Matt</SelectItem>
-                            <SelectItem value="Harvard Cherry Board">Harvard Cherry Board</SelectItem>
-                            <SelectItem value="Folkstone Grey Matt Board">Folkstone Grey Matt Board</SelectItem>
-                            <SelectItem value="Dunblane Grey Matt Board">Dunblane Grey Matt Board</SelectItem>
-                            <SelectItem value="Color Board [TBA]">Color Board [TBA]</SelectItem>
-                            <SelectItem value="Plywood">Plywood</SelectItem>
-                            <SelectItem value="Royal Mahogany">Royal Mahogany</SelectItem>
-                          </SelectContent>
+{materialOptions.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+</SelectContent>
                         </Select>
                       </td>
                       <td className="p-2">
@@ -1329,12 +1215,8 @@ const Index = () => {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent className="bg-background z-50">
-                            <SelectItem value="White Edging">White Edging</SelectItem>
-                            <SelectItem value="Black Edging">Black Edging</SelectItem>
-                            <SelectItem value="Wood Edging">Wood Edging</SelectItem>
-                            <SelectItem value="PVC Edging">PVC Edging</SelectItem>
-                            <SelectItem value="ABS Edging">ABS Edging</SelectItem>
-                          </SelectContent>
+{edgingOptions.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+</SelectContent>
                         </Select>
                       </td>
                       <td className="p-3 text-muted-foreground">{item.notes || "-"}</td>

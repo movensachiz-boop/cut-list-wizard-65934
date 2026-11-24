@@ -24,6 +24,7 @@ interface SmartSelectProps {
   category: "material" | "edging_type" | "edging_material";
   placeholder?: string;
   className?: string;
+  catalogOnly?: boolean;
 }
 
 export function SmartSelect({
@@ -33,6 +34,7 @@ export function SmartSelect({
   category,
   placeholder = "Search...",
   className,
+  catalogOnly = false,
 }: SmartSelectProps) {
   const [open, setOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,6 +45,12 @@ export function SmartSelect({
     const searchWithAI = async () => {
       if (searchQuery.length < 2) {
         setFilteredOptions(options);
+        return;
+      }
+
+      if (catalogOnly) {
+        const words = searchQuery.toLowerCase().trim().split(/\s+/);
+        setFilteredOptions(options.filter(option => words.every(word => option.toLowerCase().includes(word))));
         return;
       }
 
@@ -88,7 +96,7 @@ export function SmartSelect({
 
     const debounceTimer = setTimeout(searchWithAI, 300);
     return () => clearTimeout(debounceTimer);
-  }, [searchQuery, options, category]);
+  }, [searchQuery, options, category, catalogOnly]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

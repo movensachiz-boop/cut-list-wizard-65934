@@ -12,6 +12,8 @@ import {
 import { FolderOpen, Trash2, Calendar } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { useCompany } from '@/components/CompanyWorkspace';
+import { companyStorageKey } from '@/lib/companyCatalog';
 
 interface CuttingItem {
   id: string;
@@ -48,6 +50,8 @@ interface LoadCuttingListProps {
 }
 
 export const LoadCuttingList = ({ onLoad }: LoadCuttingListProps) => {
+  const company = useCompany();
+  const storageKey = companyStorageKey('cuttingLists', company);
   const [isOpen, setIsOpen] = useState(false);
   const [lists, setLists] = useState<CuttingList[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -62,7 +66,7 @@ export const LoadCuttingList = ({ onLoad }: LoadCuttingListProps) => {
   const loadLists = () => {
     setIsLoading(true);
     try {
-      const savedLists = JSON.parse(localStorage.getItem('cuttingLists') || '[]');
+      const savedLists = JSON.parse(localStorage.getItem(storageKey) || '[]');
       setLists(savedLists.reverse()); // Show newest first
     } catch (error: any) {
       console.error("Error loading lists:", error);
@@ -118,9 +122,9 @@ export const LoadCuttingList = ({ onLoad }: LoadCuttingListProps) => {
     }
 
     try {
-      const savedLists = JSON.parse(localStorage.getItem('cuttingLists') || '[]');
+      const savedLists = JSON.parse(localStorage.getItem(storageKey) || '[]');
       const updatedLists = savedLists.filter((list: any) => list.id !== listId);
-      localStorage.setItem('cuttingLists', JSON.stringify(updatedLists));
+      localStorage.setItem(storageKey, JSON.stringify(updatedLists));
 
       toast({
         title: "Deleted",

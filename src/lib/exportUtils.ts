@@ -1,5 +1,7 @@
 import { Sheet, PlacedPart, calculateTotalStats, CutSequence } from './sheetOptimizer';
 import { detectEdgesNeedingBanding } from './edgingDetector';
+import { buildCuttingListCSV } from './cuttingListCsv';
+import { getActiveCompany } from './companyCatalog';
 
 // Interface for cutting list items (before optimization)
 interface CuttingItem {
@@ -15,90 +17,7 @@ interface CuttingItem {
 
 // Export cutting list items to CSV (Meza-compatible format)
 export function exportCuttingListToCSV(items: CuttingItem[], jobName: string = 'cutting_list'): void {
-  const csvRows: string[] = [];
-  
-  // Separator indicator for Excel
-  csvRows.push('Sep=,');
-  
-  // Header (Meza-compatible format)
-  csvRows.push('"Type","Name","Length","Width","Quantity","Notes","Can Rotate (0 = No / 1 = Yes / 2 = Same As Material)","Material","Edging Length 1","Edging Length 2","Edging Width 1","Edging Width 2","Include Edging Thickness","Note 1","Note 2","Note 3","Note 4","Group","Report Tags","Import ID","Parent ID","Library Item Name","Holes Length 1","Holes Length 2","Holes Width 1","Holes Width 2","Grooving Length 1","Grooving Length 2","Grooving Width 1","Grooving Width 2","Material Tag","Edging Length 1 Tag","Edging Length 2 Tag","Edging Width 1 Tag","Edging Width 2 Tag","Apply Machining Charge","Long Expansion","Short Expansion"');
-  
-  // Data rows
-  items.forEach((item, index) => {
-    const edgingL1 = getEdgingCode(item.edging, 'L1', item.edgingMaterial);
-    const edgingL2 = getEdgingCode(item.edging, 'L2', item.edgingMaterial);
-    const edgingW1 = getEdgingCode(item.edging, 'W1', item.edgingMaterial);
-    const edgingW2 = getEdgingCode(item.edging, 'W2', item.edgingMaterial);
-    
-    csvRows.push([
-      '"Input Panel"',
-      '""',
-      `"${item.length} mm"`,
-      `"${item.width} mm"`,
-      `"${item.quantity}"`,
-      `"${item.notes || ''}"`,
-      '"IfNoGrain"',
-      `"${item.material}"`,
-      `"${edgingL1}"`,
-      `"${edgingL2}"`,
-      `"${edgingW1}"`,
-      `"${edgingW2}"`,
-      '"False"',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      `"${index + 1}"`,
-      `"${index + 1}"`,
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '""',
-      '"0"',
-      '"0"',
-    ].join(','));
-  });
-  
-  downloadFile(csvRows.join('\n'), `${jobName}.csv`, 'text/csv');
-}
-
-// Helper to convert edging type to Meza format
-function getEdgingCode(edging: string, position: 'L1' | 'L2' | 'W1' | 'W2', edgingMaterial: string): string {
-  if (!edging || edging === 'None') return '';
-  
-  const edgingName = edgingMaterial || 'Colour Edging';
-  
-  switch (edging) {
-    case '4 Sides':
-      return edgingName;
-    case '2 Long':
-      return (position === 'L1' || position === 'L2') ? edgingName : '';
-    case '2 Short':
-      return (position === 'W1' || position === 'W2') ? edgingName : '';
-    case '1 Long':
-      return position === 'L1' ? edgingName : '';
-    case '1 Short':
-      return position === 'W1' ? edgingName : '';
-    case '3 Sides (1L, 2S)':
-      return (position === 'L1' || position === 'W1' || position === 'W2') ? edgingName : '';
-    case '3 Sides (2L, 1S)':
-      return (position === 'L1' || position === 'L2' || position === 'W1') ? edgingName : '';
-    default:
-      return '';
-  }
+  downloadFile(buildCuttingListCSV(items, getActiveCompany()), `${jobName}.csv`, 'text/csv');
 }
 
 // Legacy CSV export for optimized sheets (kept for backwards compatibility)

@@ -549,7 +549,12 @@ export const SheetOptimization = ({ cuttingItems, cuttingListId }: SheetOptimiza
               <Button 
                 variant="outline" 
                 size="sm"
-                onClick={() => exportCuttingListToCSV(cuttingItems, 'fast_cut_cutlist')}
+                onClick={() => {
+                  try { exportCuttingListToCSV(cuttingItems, 'fast_cut_cutlist'); }
+                  catch (error) {
+                    toast({ title: 'Check catalog names', description: error instanceof Error ? error.message : 'Choose matching catalog names.', variant: 'destructive' });
+                  }
+                }}
                 className="gap-2"
               >
                 <FileText className="h-4 w-4" />

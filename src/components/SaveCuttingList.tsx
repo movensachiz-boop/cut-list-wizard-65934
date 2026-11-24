@@ -13,6 +13,8 @@ import {
 import { Save } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from '@/components/CompanyWorkspace';
+import { companyStorageKey } from '@/lib/companyCatalog';
 
 interface CuttingItem {
   length: number;
@@ -31,6 +33,8 @@ interface SaveCuttingListProps {
 }
 
 export const SaveCuttingList = ({ items, onSaved }: SaveCuttingListProps) => {
+  const company = useCompany();
+  const storageKey = companyStorageKey('cuttingLists', company);
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState("");
   const [notes, setNotes] = useState("");
@@ -70,7 +74,7 @@ export const SaveCuttingList = ({ items, onSaved }: SaveCuttingListProps) => {
         });
         
         // Fallback to localStorage
-        const savedLists = JSON.parse(localStorage.getItem('cuttingLists') || '[]');
+        const savedLists = JSON.parse(localStorage.getItem(storageKey) || '[]');
         const newList = {
           id: Date.now().toString(),
           name: name.trim(),
@@ -89,7 +93,7 @@ export const SaveCuttingList = ({ items, onSaved }: SaveCuttingListProps) => {
           }))
         };
         savedLists.push(newList);
-        localStorage.setItem('cuttingLists', JSON.stringify(savedLists));
+        localStorage.setItem(storageKey, JSON.stringify(savedLists));
         
         toast({
           title: "Saved locally",
@@ -108,6 +112,7 @@ export const SaveCuttingList = ({ items, onSaved }: SaveCuttingListProps) => {
         .from('cutting_lists')
         .insert({
           user_id: user.id,
+          company_scope: company,
           name: name.trim(),
           notes: notes.trim() || null,
           total_items: items.length,

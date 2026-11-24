@@ -1,4 +1,5 @@
 import { Sheet, OptimizationConfig } from './sheetOptimizer';
+import { companyStorageKey, getActiveCompany } from './companyCatalog';
 
 export interface OptimizationRun {
   id: string;
@@ -42,13 +43,13 @@ export function saveOptimizationRun(
     history.splice(MAX_HISTORY_SIZE);
   }
 
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+  localStorage.setItem(companyStorageKey(STORAGE_KEY, getActiveCompany()), JSON.stringify(history));
   return run;
 }
 
 export function getOptimizationHistory(): OptimizationRun[] {
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(companyStorageKey(STORAGE_KEY, getActiveCompany()));
     if (!stored) return [];
     
     const history = JSON.parse(stored);
@@ -66,11 +67,11 @@ export function getOptimizationHistory(): OptimizationRun[] {
 export function deleteOptimizationRun(runId: string): void {
   const history = getOptimizationHistory();
   const filtered = history.filter(run => run.id !== runId);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+  localStorage.setItem(companyStorageKey(STORAGE_KEY, getActiveCompany()), JSON.stringify(filtered));
 }
 
 export function clearOptimizationHistory(): void {
-  localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(companyStorageKey(STORAGE_KEY, getActiveCompany()));
 }
 
 export function compareRuns(run1: OptimizationRun, run2: OptimizationRun) {

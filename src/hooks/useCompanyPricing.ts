@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCompany } from '@/components/CompanyWorkspace';
 
 interface MaterialPrice {
   material_name: string;
@@ -31,6 +32,7 @@ interface CompanyInfo {
 }
 
 export const useCompanyPricing = () => {
+  const company = useCompany();
   const [ipAddress, setIpAddress] = useState<string | null>(null);
   const [companyInfo, setCompanyInfo] = useState<CompanyInfo | null>(null);
   const [materialPrices, setMaterialPrices] = useState<MaterialPrice[]>([]);
@@ -72,6 +74,7 @@ export const useCompanyPricing = () => {
         .from("ip_company_settings")
         .select("*")
         .eq("ip_address", ipAddress)
+        .eq("company_scope", company)
         .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();
@@ -101,8 +104,8 @@ export const useCompanyPricing = () => {
 
       // Load material + edging prices (even if company settings is missing)
       const [materialsRes, edgingRes] = await Promise.all([
-        supabase.from("ip_material_prices").select("*").eq("ip_address", ipAddress),
-        supabase.from("ip_edging_prices").select("*").eq("ip_address", ipAddress),
+        supabase.from("ip_material_prices").select("*").eq("ip_address", ipAddress).eq("company_scope", company),
+        supabase.from("ip_edging_prices").select("*").eq("ip_address", ipAddress).eq("company_scope", company),
       ]);
 
       if (materialsRes.error) {
@@ -123,7 +126,7 @@ export const useCompanyPricing = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [ipAddress]);
+  }, [ipAddress, company]);
 
   const getMaterialPrice = (materialName: string): MaterialPrice | null => {
     const searchName = materialName.toLowerCase().trim();

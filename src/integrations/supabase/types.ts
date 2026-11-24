@@ -126,6 +126,7 @@ export type Database = {
       }
       cutting_lists: {
         Row: {
+          company_scope: string
           created_at: string | null
           id: string
           name: string
@@ -135,6 +136,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          company_scope?: string
           created_at?: string | null
           id?: string
           name: string
@@ -144,6 +146,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          company_scope?: string
           created_at?: string | null
           id?: string
           name?: string
@@ -276,6 +279,7 @@ export type Database = {
           company_fax: string | null
           company_logo_url: string | null
           company_name: string | null
+          company_scope: string
           company_tax_no: string | null
           company_tel: string | null
           created_at: string
@@ -294,6 +298,7 @@ export type Database = {
           company_fax?: string | null
           company_logo_url?: string | null
           company_name?: string | null
+          company_scope?: string
           company_tax_no?: string | null
           company_tel?: string | null
           created_at?: string
@@ -312,6 +317,7 @@ export type Database = {
           company_fax?: string | null
           company_logo_url?: string | null
           company_name?: string | null
+          company_scope?: string
           company_tax_no?: string | null
           company_tel?: string | null
           created_at?: string
@@ -324,6 +330,7 @@ export type Database = {
       }
       ip_edging_prices: {
         Row: {
+          company_scope: string
           cost_per_meter: number
           created_at: string
           edging_name: string
@@ -333,6 +340,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_scope?: string
           cost_per_meter?: number
           created_at?: string
           edging_name: string
@@ -342,6 +350,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_scope?: string
           cost_per_meter?: number
           created_at?: string
           edging_name?: string
@@ -393,6 +402,7 @@ export type Database = {
       }
       ip_material_prices: {
         Row: {
+          company_scope: string
           cost_per_sheet: number
           created_at: string
           id: string
@@ -404,6 +414,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          company_scope?: string
           cost_per_sheet?: number
           created_at?: string
           id?: string
@@ -415,6 +426,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          company_scope?: string
           cost_per_sheet?: number
           created_at?: string
           id?: string
