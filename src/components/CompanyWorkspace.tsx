@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CompanyId, COMPANIES } from '@/lib/companyCatalog';
 import { AbvImportantNotice } from '@/components/AbvImportantNotice';
+import { AlumenWelcomeLetter, ALUMEN_LETTER_ID, downloadAlumenLetter } from '@/components/AlumenWelcomeLetter';
 
 const CompanyContext = createContext<CompanyId>('abv');
 export const useCompany = () => useContext(CompanyContext);
@@ -12,6 +13,7 @@ export function CompanyWorkspace({ children, licensedCompanyName }: { children: 
   const [company, setCompany] = useState<CompanyId | null>(null);
   const selectCompany = (value: CompanyId) => {
     localStorage.setItem('fastcut_active_company', value);
+    if (value === 'alumen' && localStorage.getItem(ALUMEN_LETTER_ID) !== 'acknowledged') downloadAlumenLetter();
     setCompany(value);
   };
   if (!company) return (
@@ -41,6 +43,7 @@ export function CompanyWorkspace({ children, licensedCompanyName }: { children: 
         </div>
       </div>
       {company === 'abv' && <AbvImportantNotice companyName={licensedCompanyName} />}
+      {company === 'alumen' && <AlumenWelcomeLetter />}
       <div key={company}>{children}</div>
     </CompanyContext.Provider>
   );
