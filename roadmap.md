@@ -7,4 +7,4 @@
 - [x] Add company selection after license validation without changing access restrictions.
 - [x] Isolate Alumen catalogs, saved lists and pricing from existing ABV data.
 - [x] Preserve cutting-list CSV columns and verify exact Alumen MaxCut names.
-- [ ] Verify company workflow with a real active license — blocked: all licenses remain suspended; isolated UI download and switching checks passed.
+- [x] Verify company selection and Alumen entry with the new active license; previous key displays Access Denied.
