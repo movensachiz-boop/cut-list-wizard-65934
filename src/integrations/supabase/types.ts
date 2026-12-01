@@ -19,6 +19,7 @@ export type Database = {
           expires_at: string
           token_hash: string
         }
+        ComputedFields: never
         Insert: {
           expires_at: string
           token_hash: string
@@ -35,6 +36,7 @@ export type Database = {
           bucket_hash: string
           window_started: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           bucket_hash: string
@@ -59,6 +61,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string
@@ -91,6 +94,7 @@ export type Database = {
           ip_address: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           blocked_by?: string | null
           created_at?: string | null
@@ -121,6 +125,7 @@ export type Database = {
           quantity: number
           width: number
         }
+        ComputedFields: never
         Insert: {
           confidence?: string | null
           created_at?: string | null
@@ -168,6 +173,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_scope?: string
           created_at?: string | null
@@ -199,6 +205,7 @@ export type Database = {
           price_per_meter: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cost_per_meter?: number
           created_at?: string
@@ -228,6 +235,7 @@ export type Database = {
           quantity: number
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           custom_name?: string | null
@@ -277,6 +285,7 @@ export type Database = {
           supplier_website: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           cost?: number | null
           created_at?: string | null
@@ -321,6 +330,7 @@ export type Database = {
           quote_validity_days: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bank_account_name?: string | null
           bank_account_number?: string | null
@@ -372,6 +382,7 @@ export type Database = {
           price_per_meter: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_scope?: string
           cost_per_meter?: number
@@ -407,6 +418,7 @@ export type Database = {
           region: string | null
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           action?: string
           city?: string | null
@@ -446,6 +458,7 @@ export type Database = {
           sheet_width: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           company_scope?: string
           cost_per_sheet?: number
@@ -486,6 +499,7 @@ export type Database = {
           suspended_at: string | null
           suspended_reason: string | null
         }
+        ComputedFields: never
         Insert: {
           api_key: string
           assigned_user_id?: string | null
@@ -525,6 +539,7 @@ export type Database = {
           sheet_width: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cost_per_sheet?: number
           created_at?: string
@@ -556,6 +571,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           created_at?: string | null
@@ -585,6 +601,7 @@ export type Database = {
           reviewed_by: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -624,6 +641,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           content: string
           created_at?: string | null
@@ -654,7 +672,7 @@ export type Database = {
         Row: {
           created_at: string | null
           created_by: string
-          cutting_list: Json
+          cutting_list: NonNullable<Json>
           description: string | null
           id: string
           name: string
@@ -663,10 +681,11 @@ export type Database = {
           updated_at: string | null
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           created_by: string
-          cutting_list: Json
+          cutting_list: NonNullable<Json>
           description?: string | null
           id?: string
           name: string
@@ -678,7 +697,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           created_by?: string
-          cutting_list?: Json
+          cutting_list?: NonNullable<Json>
           description?: string | null
           id?: string
           name?: string
@@ -705,7 +724,7 @@ export type Database = {
           customer_phone: string | null
           cutting_list_id: string | null
           id: string
-          items: Json
+          items: NonNullable<Json>
           notes: string | null
           quote_number: string
           status: string
@@ -717,6 +736,7 @@ export type Database = {
           user_id: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_email?: string | null
@@ -724,7 +744,7 @@ export type Database = {
           customer_phone?: string | null
           cutting_list_id?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string | null
           quote_number: string
           status?: string
@@ -743,7 +763,7 @@ export type Database = {
           customer_phone?: string | null
           cutting_list_id?: string | null
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           notes?: string | null
           quote_number?: string
           status?: string
@@ -776,6 +796,7 @@ export type Database = {
           items_extracted: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           analysis_result?: Json | null
           created_at?: string | null
@@ -813,6 +834,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -836,6 +858,7 @@ export type Database = {
           user_id: string
           workspace_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -871,6 +894,7 @@ export type Database = {
           owner_id: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           description?: string | null
@@ -898,10 +922,16 @@ export type Database = {
         Args: { p_bucket: string; p_limit: number }
         Returns: boolean
       }
-      generate_api_key: { Args: never; Returns: string }
-      generate_license_key: { Args: never; Returns: string }
-      generate_quote_number: { Args: never; Returns: string }
-      get_user_count: { Args: never; Returns: number }
+      generate_api_key: { Args: Record<PropertyKey, never>; Returns: string }
+      generate_license_key: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      generate_quote_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      get_user_count: { Args: Record<PropertyKey, never>; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
