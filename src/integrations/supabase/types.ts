@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_access_sessions: {
+        Row: {
+          expires_at: string
+          token_hash: string
+        }
+        Insert: {
+          expires_at: string
+          token_hash: string
+        }
+        Update: {
+          expires_at?: string
+          token_hash?: string
+        }
+        Relationships: []
+      }
+      admin_login_limits: {
+        Row: {
+          attempts: number
+          bucket_hash: string
+          window_started: string
+        }
+        Insert: {
+          attempts?: number
+          bucket_hash: string
+          window_started?: string
+        }
+        Update: {
+          attempts?: number
+          bucket_hash?: string
+          window_started?: string
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           content: string
@@ -861,6 +894,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_admin_login_attempt: {
+        Args: { p_bucket: string; p_limit: number }
+        Returns: boolean
+      }
       generate_api_key: { Args: never; Returns: string }
       generate_license_key: { Args: never; Returns: string }
       generate_quote_number: { Args: never; Returns: string }

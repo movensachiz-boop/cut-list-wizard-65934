@@ -6,13 +6,11 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
 import { Shield, Loader2 } from "lucide-react";
-
-const QUESTION_1_ANSWER = "Y";
-const QUESTION_2_ANSWER = "W";
+import { supabase } from "@/integrations/supabase/client";
+import { saveAdminSession } from "@/lib/adminSession";
 
 const AdminLogin = () => {
-  const [answer1, setAnswer1] = useState("");
-  const [answer2, setAnswer2] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
@@ -20,17 +18,24 @@ const AdminLogin = () => {
     e.preventDefault();
     setLoading(true);
 
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    if (answer1.toUpperCase().trim() === QUESTION_1_ANSWER && answer2.toUpperCase().trim() === QUESTION_2_ANSWER) {
-      sessionStorage.setItem("admin_authenticated", "true");
+    try {
+      const { data, error } = await supabase.functions.invoke('manage-licenses', {
+        body: { action: 'admin_login', password },
+      });
+      if (error || !data?.success || typeof data.token !== 'string') {
+        toast.error(data?.error || 'Unable to sign in. Please try again.');
+        setPassword('');
+        return;
+      }
+      saveAdminSession(data.token);
+      setPassword('');
       toast.success("Welcome, Admin!");
-      navigate('/admin');
-    } else {
-      toast.error("Incorrect answers");
+      navigate('/admin', { replace: true });
+    } catch {
+      toast.error('Unable to sign in. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    
-    setLoading(false);
   };
 
   return (
@@ -41,35 +46,27 @@ const AdminLogin = () => {
             <Shield className="h-12 w-12 text-primary" />
           </div>
           <CardTitle className="text-2xl">Admin Access</CardTitle>
-          <CardDescription>Answer the security questions to continue</CardDescription>
+          <CardDescription>Sign in to your admin account</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="answer1">What is X?</Label>
+              <Label htmlFor="admin-password">Admin password</Label>
               <Input
-                id="answer1"
-                type="text"
-                value={answer1}
-                onChange={(e) => setAnswer1(e.target.value)}
-                placeholder="Enter answer"
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="answer2">What is DOG?</Label>
-              <Input
-                id="answer2"
-                type="text"
-                value={answer2}
-                onChange={(e) => setAnswer2(e.target.value)}
-                placeholder="Enter answer"
+                id="admin-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter admin password"
+                maxLength={1024}
+                disabled={loading}
                 required
               />
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Submit
+              Sign in
             </Button>
           </form>
         </CardContent>

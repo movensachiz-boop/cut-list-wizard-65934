@@ -11,5 +11,5 @@
 
 # Admin password sign-in
 - [x] Collect the replacement admin password through the secure form.
-- [ ] Replace security questions with server-verified password sign-in — blocked: awaiting the admin profile-data choice.
+- [ ] Replace security questions with server-verified password sign-in; no admin profile data.
 - [ ] Verify protected admin actions and rejection of the previous client-side access flag.

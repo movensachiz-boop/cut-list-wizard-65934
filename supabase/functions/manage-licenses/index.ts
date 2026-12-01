@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { isAccessLocked } from './accessLock.ts';
+import { fingerprint, passwordMatches, validSessionToken, sessionIsCurrent, newSessionToken } from './adminAccess.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -63,7 +64,35 @@ serve(async (req) => {
 
     const clientIP = getClientIP(req);
     const userAgent = req.headers.get('user-agent') || 'unknown';
-    const { action, ...data } = await req.json();
+    const { action, admin_token, password: loginPassword, admin_secret: _legacySecret, ...data } = await req.json();
+
+    const adminPassword = Deno.env.get('ADMIN_PASSWORD') || '';
+    const sessionSecret = Deno.env.get('ADMIN_SESSION_SECRET') || '';
+    const json = (body: Record<string, unknown>) => new Response(JSON.stringify(body), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+    if (action === 'admin_login') {
+      if (adminPassword.length < 12 || sessionSecret.length < 32) {
+        return json({ success: false, error: 'Admin sign-in is not configured. Please contact the app owner.' });
+      }
+      const [networkLimit, globalLimit] = await Promise.all([
+        supabase.rpc('consume_admin_login_attempt', { p_bucket: await fingerprint(`ip:${clientIP}`, sessionSecret), p_limit: 10 }),
+        supabase.rpc('consume_admin_login_attempt', { p_bucket: await fingerprint('global', sessionSecret), p_limit: 100 }),
+      ]);
+      if (networkLimit.error || globalLimit.error) throw new Error('Admin sign-in temporarily unavailable');
+      if (!networkLimit.data || !globalLimit.data) return json({ success: false, error: 'Too many sign-in attempts. Please try again in 15 minutes.' });
+      if (!await passwordMatches(loginPassword, adminPassword, sessionSecret)) {
+        return json({ success: false, error: 'Incorrect admin password' });
+      }
+      const token = newSessionToken();
+      const expires_at = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+      const { error } = await supabase.from('admin_access_sessions').insert({
+        token_hash: await fingerprint(token, sessionSecret), expires_at,
+      });
+      if (error) throw error;
+      return json({ success: true, token, expires_at });
+    }
 
     // Validate action doesn't require authentication
     if (action === 'validate') {
@@ -235,18 +264,56 @@ serve(async (req) => {
       });
     }
 
-    // All other actions require admin authentication via secret
-    const adminSecret = data.admin_secret;
-    const VALID_ADMIN_SECRET = 'ADMIN_XY_W_SECRET_2024';
-    
-    if (adminSecret !== VALID_ADMIN_SECRET) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    // Every admin action is checked against a server-issued, revocable session.
+    if (!validSessionToken(admin_token) || sessionSecret.length < 32) {
+      return json({ success: false, unauthorized: true, error: 'Admin sign-in required' });
+    }
+    const tokenHash = await fingerprint(admin_token, sessionSecret);
+    const { data: session, error: sessionError } = await supabase.from('admin_access_sessions')
+      .select('expires_at').eq('token_hash', tokenHash).maybeSingle();
+    if (sessionError) throw sessionError;
+    if (!sessionIsCurrent(session?.expires_at)) {
+      return json({ success: false, unauthorized: true, error: 'Admin session expired. Please sign in again.' });
+    }
+
+    if (action === 'admin_verify') return json({ success: true });
+    if (action === 'admin_logout') {
+      const { error } = await supabase.from('admin_access_sessions').delete().eq('token_hash', tokenHash);
+      if (error) throw error;
+      return json({ success: true });
     }
 
     switch (action) {
+      case 'list_announcements': {
+        const { data: announcements, error } = await supabase.from('announcements').select('*')
+          .order('priority', { ascending: false }).order('created_at', { ascending: false });
+        if (error) throw error;
+        return json({ success: true, announcements });
+      }
+      case 'create_announcement': {
+        if (typeof data.title !== 'string' || !data.title.trim() || data.title.length > 255 ||
+            typeof data.content !== 'string' || !data.content.trim() || data.content.length > 10000 ||
+            !['info', 'warning', 'success', 'promo'].includes(data.type) || !Number.isInteger(data.priority)) {
+          return json({ success: false, error: 'Check the announcement details' });
+        }
+        const { error } = await supabase.from('announcements').insert({
+          title: data.title, content: data.content, type: data.type, priority: data.priority, is_active: true,
+        });
+        if (error) throw error;
+        return json({ success: true });
+      }
+      case 'toggle_announcement':
+      case 'delete_announcement': {
+        if (typeof data.id !== 'string' || !/^[a-f0-9-]{36}$/i.test(data.id) ||
+            (action === 'toggle_announcement' && typeof data.is_active !== 'boolean')) {
+          return json({ success: false, error: 'Check the announcement details' });
+        }
+        const result = action === 'toggle_announcement'
+          ? await supabase.from('announcements').update({ is_active: data.is_active }).eq('id', data.id)
+          : await supabase.from('announcements').delete().eq('id', data.id);
+        if (result.error) throw result.error;
+        return json({ success: true });
+      }
       case 'create': {
         // Generate license key and API key
         const { data: licenseKey } = await supabase.rpc('generate_license_key');

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { adminRequest, clearAdminSession } from "@/lib/adminSession";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -107,39 +107,36 @@ const AdminPanel = () => {
     checkAdminAndLoadData();
   }, []);
 
-  const handleLogout = () => {
-    sessionStorage.removeItem("admin_authenticated");
+  const handleLogout = async () => {
+    try {
+      await adminRequest({ action: "admin_logout" });
+    } catch {
+      toast.error("Could not confirm logout. Any remaining session expires within one hour.");
+    }
+    clearAdminSession();
     toast.success("Logged out successfully");
     navigate('/admin-login');
   };
 
   const checkAdminAndLoadData = async () => {
     try {
-      // Check for simple session-based admin auth
-      const isAuthenticated = sessionStorage.getItem("admin_authenticated") === "true";
-      
-      if (!isAuthenticated) {
-        navigate('/admin-login');
-        return;
-      }
+      await adminRequest({ action: 'admin_verify' });
 
       setIsAdmin(true);
       await Promise.all([loadLicenses(), loadStats(), loadIPLogs(), loadBlockedIPs(), loadAnnouncements()]);
     } catch (error) {
       console.error('Error checking admin status:', error);
-      toast.error("Failed to verify admin access");
+      clearAdminSession();
+      navigate("/admin-login", { replace: true });
     } finally {
       setLoading(false);
     }
   };
 
-  const ADMIN_SECRET = 'ADMIN_XY_W_SECRET_2024';
 
   const loadLicenses = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'list', admin_secret: ADMIN_SECRET }
-      });
+      const { data, error } = await adminRequest({ action: 'list' });
 
       if (error) throw error;
       setLicenses(data.licenses);
@@ -151,9 +148,7 @@ const AdminPanel = () => {
 
   const loadStats = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'stats', admin_secret: ADMIN_SECRET }
-      });
+      const { data, error } = await adminRequest({ action: 'stats' });
 
       if (error) throw error;
       setStats(data.stats);
@@ -164,9 +159,7 @@ const AdminPanel = () => {
 
   const loadIPLogs = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'list_ip_logs', admin_secret: ADMIN_SECRET }
-      });
+      const { data, error } = await adminRequest({ action: 'list_ip_logs' });
 
       if (error) throw error;
       setIPLogs(data.logs || []);
@@ -177,11 +170,8 @@ const AdminPanel = () => {
 
   const loadAnnouncements = async () => {
     try {
-      const { data, error } = await supabase
-        .from("announcements")
-        .select("*")
-        .order("priority", { ascending: false })
-        .order("created_at", { ascending: false });
+      const { data: response, error } = await adminRequest({ action: 'list_announcements' });
+      const data = response.announcements;
 
       if (error) throw error;
       const typedData = (data || []).map(item => ({
@@ -201,7 +191,8 @@ const AdminPanel = () => {
     }
 
     try {
-      const { error } = await supabase.from("announcements").insert({
+      const { error } = await adminRequest({
+        action: "create_announcement",
         title: announcementTitle,
         content: announcementContent,
         type: announcementType,
@@ -226,10 +217,7 @@ const AdminPanel = () => {
 
   const handleToggleAnnouncement = async (id: string, currentActive: boolean) => {
     try {
-      const { error } = await supabase
-        .from("announcements")
-        .update({ is_active: !currentActive })
-        .eq("id", id);
+      const { error } = await adminRequest({ action: 'toggle_announcement', id, is_active: !currentActive });
 
       if (error) throw error;
       toast.success(currentActive ? "Announcement hidden" : "Announcement shown");
@@ -244,7 +232,7 @@ const AdminPanel = () => {
     if (!confirm("Delete this announcement?")) return;
 
     try {
-      const { error } = await supabase.from("announcements").delete().eq("id", id);
+      const { error } = await adminRequest({ action: 'delete_announcement', id });
       if (error) throw error;
       toast.success("Announcement deleted");
       await loadAnnouncements();
@@ -256,9 +244,7 @@ const AdminPanel = () => {
 
   const loadBlockedIPs = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'list_blocked_ips', admin_secret: ADMIN_SECRET }
-      });
+      const { data, error } = await adminRequest({ action: 'list_blocked_ips' });
 
       if (error) throw error;
       setBlockedIPs(data.blocked || []);
@@ -274,16 +260,13 @@ const AdminPanel = () => {
     }
 
     try {
-      const { data, error } = await supabase.functions.invoke('manage-licenses', {
-        body: {
+      const { data, error } = await adminRequest({
           action: 'create',
-          admin_secret: ADMIN_SECRET,
           company_name: companyName,
           expiry_date: expiryDate,
           status,
           notes: notes || null,
-        }
-      });
+        });
 
       if (error) throw error;
 
@@ -306,9 +289,7 @@ const AdminPanel = () => {
       const reason = prompt("Enter suspension reason:");
       if (!reason) return;
 
-      const { error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'suspend', admin_secret: ADMIN_SECRET, id, reason }
-      });
+      const { error } = await adminRequest({ action: 'suspend', id, reason });
 
       if (error) throw error;
 
@@ -327,9 +308,7 @@ const AdminPanel = () => {
     }
 
     try {
-      const { error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'delete', admin_secret: ADMIN_SECRET, id }
-      });
+      const { error } = await adminRequest({ action: 'delete', id });
 
       if (error) throw error;
 
@@ -348,9 +327,7 @@ const AdminPanel = () => {
     }
 
     try {
-      const { data, error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'regenerate_key', admin_secret: ADMIN_SECRET, id }
-      });
+      const { data, error } = await adminRequest({ action: 'regenerate_key', id });
 
       if (error) throw error;
 
@@ -369,9 +346,7 @@ const AdminPanel = () => {
     }
 
     try {
-      const { error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'block_ip', admin_secret: ADMIN_SECRET, ip_address: blockIPAddress, reason: blockReason || null }
-      });
+      const { error } = await adminRequest({ action: 'block_ip', ip_address: blockIPAddress, reason: blockReason || null });
 
       if (error) throw error;
 
@@ -388,9 +363,7 @@ const AdminPanel = () => {
 
   const handleUnblockIP = async (id: string) => {
     try {
-      const { error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'unblock_ip', admin_secret: ADMIN_SECRET, id }
-      });
+      const { error } = await adminRequest({ action: 'unblock_ip', id });
 
       if (error) throw error;
 
@@ -405,9 +378,7 @@ const AdminPanel = () => {
   const handleQuickBlockIP = async (ip: string) => {
     const reason = prompt("Enter block reason (optional):");
     try {
-      const { error } = await supabase.functions.invoke('manage-licenses', {
-        body: { action: 'block_ip', admin_secret: ADMIN_SECRET, ip_address: ip, reason: reason || 'Blocked from logs' }
-      });
+      const { error } = await adminRequest({ action: 'block_ip', ip_address: ip, reason: reason || 'Blocked from logs' });
 
       if (error) throw error;
 
