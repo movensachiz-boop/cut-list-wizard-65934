@@ -11,5 +11,9 @@
 
 # Admin password sign-in
 - [x] Collect the replacement admin password through the secure form.
-- [ ] Replace security questions with server-verified password sign-in; no admin profile data.
-- [ ] Verify protected admin actions and rejection of the previous client-side access flag.
+- [x] Replace security questions with server-verified password sign-in; no admin profile data.
+- [x] Verify real saved-password sign-in, wrong-password rejection, logout, and rejection of the previous client-side access flag.
+
+# Selected company-pricing security findings
+- [ ] Fix only the selected access-policy findings for company settings, material prices, and edging prices — blocked: awaiting approval to replace open pricing access while preserving network-based settings.
+- [ ] Verify licensed company-pricing workflows and update the three finding statuses — blocked: requires the approved access changes and an updated published app.
