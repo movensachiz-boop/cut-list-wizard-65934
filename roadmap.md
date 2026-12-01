@@ -8,3 +8,8 @@
 - [x] Isolate Alumen catalogs, saved lists and pricing from existing ABV data.
 - [x] Preserve cutting-list CSV columns and verify exact Alumen MaxCut names.
 - [x] Verify company selection and Alumen entry with the new active license; previous key displays Access Denied.
+
+# Admin password sign-in
+- [x] Collect the replacement admin password through the secure form.
+- [ ] Replace security questions with server-verified password sign-in — blocked: awaiting the admin profile-data choice.
+- [ ] Verify protected admin actions and rejection of the previous client-side access flag.
