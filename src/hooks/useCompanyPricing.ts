@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { pricingApi } from "@/lib/pricingApi";
 import { useCompany } from '@/components/CompanyWorkspace';
 
 interface MaterialPrice {
@@ -70,14 +70,7 @@ export const useCompanyPricing = () => {
 
     try {
       // Load company info (if it exists)
-      const { data: companyData, error: companyError } = await supabase
-        .from("ip_company_settings")
-        .select("*")
-        .eq("ip_address", ipAddress)
-        .eq("company_scope", company)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const { data: companyData, error: companyError } = await pricingApi<any>({ table: "ip_company_settings", op: "select", ipAddress, company });
 
       if (companyError) {
         console.error("Error loading company settings:", companyError);
@@ -104,8 +97,8 @@ export const useCompanyPricing = () => {
 
       // Load material + edging prices (even if company settings is missing)
       const [materialsRes, edgingRes] = await Promise.all([
-        supabase.from("ip_material_prices").select("*").eq("ip_address", ipAddress).eq("company_scope", company),
-        supabase.from("ip_edging_prices").select("*").eq("ip_address", ipAddress).eq("company_scope", company),
+        pricingApi<MaterialPrice[]>({ table: "ip_material_prices", op: "select", ipAddress, company }),
+        pricingApi<EdgingPrice[]>({ table: "ip_edging_prices", op: "select", ipAddress, company }),
       ]);
 
       if (materialsRes.error) {

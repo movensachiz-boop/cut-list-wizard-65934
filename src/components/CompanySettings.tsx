@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Building2, Image, DollarSign, Scissors, Save, Plus, Trash2, Settings, Upload, Download } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { pricingApi } from "@/lib/pricingApi";
 import { useCompany } from "@/components/CompanyWorkspace";
 import {
   Dialog,
@@ -140,14 +140,7 @@ export const CompanySettings = () => {
 
     try {
       // Load company info
-      const { data: companyData } = await supabase
-        .from("ip_company_settings")
-        .select("*")
-        .eq("ip_address", ipAddress)
-        .eq("company_scope", company)
-        .order("updated_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      const { data: companyData } = await pricingApi({ table: "ip_company_settings", op: "select", ipAddress, company });
 
       if (companyData) {
         setCompanyInfo({
@@ -167,22 +160,14 @@ export const CompanySettings = () => {
       }
 
       // Load material prices
-      const { data: materialsData } = await supabase
-        .from("ip_material_prices")
-        .select("*")
-        .eq("ip_address", ipAddress)
-        .eq("company_scope", company);
+      const { data: materialsData } = await pricingApi({ table: "ip_material_prices", op: "select", ipAddress, company });
 
       if (materialsData) {
         setMaterialPrices(materialsData);
       }
 
       // Load edging prices
-      const { data: edgingData } = await supabase
-        .from("ip_edging_prices")
-        .select("*")
-        .eq("ip_address", ipAddress)
-        .eq("company_scope", company);
+      const { data: edgingData } = await pricingApi({ table: "ip_edging_prices", op: "select", ipAddress, company });
 
       if (edgingData) {
         setEdgingPrices(edgingData);
@@ -199,9 +184,7 @@ export const CompanySettings = () => {
     setIsSaving(true);
 
     try {
-      const { error } = await supabase
-        .from("ip_company_settings")
-        .upsert({
+      const { error } = await pricingApi({ table: "ip_company_settings", op: "upsert", ipAddress, company, values: {
           ip_address: ipAddress,
           company_scope: company,
           company_name: companyInfo.company_name,
@@ -216,7 +199,7 @@ export const CompanySettings = () => {
           bank_account_number: companyInfo.bank_account_number,
           bank_branch: companyInfo.bank_branch,
           quote_validity_days: companyInfo.quote_validity_days,
-        }, { onConflict: "company_scope,ip_address" });
+        } });
 
       if (error) throw error;
       toast.success("Company info saved");
@@ -235,15 +218,11 @@ export const CompanySettings = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from("ip_material_prices")
-        .insert({
+      const { data, error } = await pricingApi({ table: "ip_material_prices", op: "insert", ipAddress: ipAddress!, company, values: {
           ip_address: ipAddress,
           company_scope: company,
           ...newMaterial,
-        })
-        .select()
-        .single();
+        } });
 
       if (error) throw error;
 
@@ -270,15 +249,12 @@ export const CompanySettings = () => {
     if (!material.id) return;
 
     try {
-      const { error } = await supabase
-        .from("ip_material_prices")
-        .update({
+      const { error } = await pricingApi({ table: "ip_material_prices", op: "update", ipAddress: ipAddress!, company, id: material.id, values: {
           price_per_sheet: material.price_per_sheet,
           cost_per_sheet: material.cost_per_sheet,
           sheet_length: material.sheet_length,
           sheet_width: material.sheet_width,
-        })
-        .eq("id", material.id).eq("company_scope", company);
+        } });
 
       if (error) throw error;
       toast.success("Material price updated");
@@ -290,10 +266,7 @@ export const CompanySettings = () => {
 
   const deleteMaterialPrice = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from("ip_material_prices")
-        .delete()
-        .eq("id", id).eq("company_scope", company);
+      const { error } = await pricingApi({ table: "ip_material_prices", op: "delete", ipAddress: ipAddress!, company, id });
 
       if (error) throw error;
 
@@ -323,10 +296,7 @@ export const CompanySettings = () => {
         sheet_width: 1830,
       }));
 
-      const { data, error } = await supabase
-        .from("ip_material_prices")
-        .upsert(materialsToAdd, { onConflict: "company_scope,ip_address,material_name" })
-        .select();
+      const { data, error } = await pricingApi({ table: "ip_material_prices", op: "upsert", ipAddress: ipAddress!, company, values: materialsToAdd });
 
       if (error) throw error;
 
@@ -350,15 +320,11 @@ export const CompanySettings = () => {
     }
 
     try {
-      const { data, error } = await supabase
-        .from("ip_edging_prices")
-        .insert({
+      const { data, error } = await pricingApi({ table: "ip_edging_prices", op: "insert", ipAddress: ipAddress!, company, values: {
           ip_address: ipAddress,
           company_scope: company,
           ...newEdging,
-        })
-        .select()
-        .single();
+        } });
 
       if (error) throw error;
 
@@ -383,13 +349,10 @@ export const CompanySettings = () => {
     if (!edging.id) return;
 
     try {
-      const { error } = await supabase
-        .from("ip_edging_prices")
-        .update({
+      const { error } = await pricingApi({ table: "ip_edging_prices", op: "update", ipAddress: ipAddress!, company, id: edging.id, values: {
           price_per_meter: edging.price_per_meter,
           cost_per_meter: edging.cost_per_meter,
-        })
-        .eq("id", edging.id).eq("company_scope", company);
+        } });
 
       if (error) throw error;
       toast.success("Edging price updated");
@@ -401,10 +364,7 @@ export const CompanySettings = () => {
 
   const deleteEdgingPrice = async (id: string) => {
     try {
-      const { error } = await supabase
-        .from("ip_edging_prices")
-        .delete()
-        .eq("id", id).eq("company_scope", company);
+      const { error } = await pricingApi({ table: "ip_edging_prices", op: "delete", ipAddress: ipAddress!, company, id });
 
       if (error) throw error;
 
@@ -449,13 +409,7 @@ export const CompanySettings = () => {
         }
 
         // Insert all materials
-        const { data, error } = await supabase
-          .from("ip_material_prices")
-          .upsert(
-            newMaterials.map(m => ({ ...m, ip_address: ipAddress, company_scope: company })),
-            { onConflict: "company_scope,ip_address,material_name" }
-          )
-          .select();
+        const { data, error } = await pricingApi({ table: "ip_material_prices", op: "upsert", ipAddress: ipAddress!, company, values: newMaterials.map(m => ({ ...m, ip_address: ipAddress, company_scope: company })) });
 
         if (error) throw error;
 
@@ -501,13 +455,7 @@ export const CompanySettings = () => {
         }
 
         // Insert all edgings
-        const { data, error } = await supabase
-          .from("ip_edging_prices")
-          .upsert(
-            newEdgings.map(ed => ({ ...ed, ip_address: ipAddress, company_scope: company })),
-            { onConflict: "company_scope,ip_address,edging_name" }
-          )
-          .select();
+        const { data, error } = await pricingApi({ table: "ip_edging_prices", op: "upsert", ipAddress: ipAddress!, company, values: newEdgings.map(ed => ({ ...ed, ip_address: ipAddress, company_scope: company })) });
 
         if (error) throw error;
 

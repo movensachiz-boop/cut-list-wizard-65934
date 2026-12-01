@@ -14,6 +14,6 @@
 - [x] Replace security questions with server-verified password sign-in; no admin profile data.
 - [x] Verify real saved-password sign-in, wrong-password rejection, logout, and rejection of the previous client-side access flag.
 
-# Selected company-pricing security findings
-- [ ] Fix only the selected access-policy findings for company settings, material prices, and edging prices — blocked: awaiting approval to replace open pricing access while preserving network-based settings.
-- [ ] Verify licensed company-pricing workflows and update the three finding statuses — blocked: requires the approved access changes and an updated published app.
+# Selected security findings
+- [x] Move company pricing behind a license-checked server function and close open access rules.
+- [ ] Publish so customers' pricing screens use the new secure path — waits on the user publishing.

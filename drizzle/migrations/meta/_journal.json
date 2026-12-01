@@ -15,6 +15,13 @@
       "when": 1796110112601,
       "tag": "0001_admin_password_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796115055185,
+      "tag": "0002_lock_down_open_pricing_policies",
+      "breakpoints": true
     }
   ]
 }
